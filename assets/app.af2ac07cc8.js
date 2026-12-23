@@ -7,8 +7,8 @@ const store={get(k,s=localStorage){try{return JSON.parse(s.getItem(k));}catch{re
 async function api(path,body){
  let r,j;
  try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang:T('ar','en'),...body})}:{});j=await r.json();}
- catch{throw new Error(T('ما فيش اتصال. راجعوا النت وجرّبوا مرة ثانية.','No connection. Check your internet and try again.'));}
- if(!r.ok)throw Object.assign(new Error(j.error?.[T('ar','en')]||T('صار خطأ، جرّبوا مرة ثانية.','Something went wrong. Please try again.')),{code:j.error?.code});
+ catch{throw new Error(T('تأكدوا من اتصالكم بالنت وجرّبوا مرة ثانية.','Check your internet connection and try again.'));}
+ if(!r.ok)throw Object.assign(new Error(j.error?.[T('ar','en')]||T('صار خطأ في العملية. جرّبوا مرة ثانية.','Something went wrong. Please try again.')),{code:j.error?.code});
  return j;
 }
 
@@ -171,19 +171,19 @@ if(rows.length){
  // A scanned table code already says where they sit.
  let seated=!!f.table_no.value;const atTable=$('[data-at]',f),showTable=()=>{const dine=f.kind.value==='dine_in';atTable.hidden=!dine||!seated;$('[data-table]',f).hidden=!dine||seated;$('span',atTable).textContent=T('الطاولة ','Table ')+f.table_no.value;};
  $('button',atTable).onclick=()=>{seated=false;showTable();f.table_no.focus();};
- const kind=()=>{const dine=f.kind.value==='dine_in';showTable();f.table_no.required=dine;f.phone.required=!dine;$('[data-hint]',f).textContent=dine?T('اختياري. يربط الطلب ببطاقتكم.','Optional. Links the order to your card.'):T('نكلّموكم عليه لما يجهز الطلب.','We call this number when the order is ready.');};
+ const kind=()=>{const dine=f.kind.value==='dine_in';showTable();f.table_no.required=dine;f.phone.required=!dine;$('[data-hint]',f).textContent=dine?T('اختياري. يربط الطلب ببطاقة عنبر.','Optional. Links the order to your Amber card.'):T('بنتواصلوا معاكم على الرقم هذا لما يجهز الطلب.','We\'ll contact you on this number when your order is ready.');};
  $$('[name=kind]',f).forEach(x=>x.onchange=kind);kind();
  club(f);
  const send=$('[type=submit]',sheet),word=t=>$('.go3',send).textContent=t;
  // On the first step the same button only moves on.
  send.addEventListener('click',e=>{if(at2)return;e.preventDefault();history.pushState({sheet:2},'');goStep(true);});
  f.onsubmit=async e=>{
-  e.preventDefault();if(!at2||send.disabled)return;const b=send,err=$('.err',sheet);err.textContent='';b.disabled=true;b.classList.add('busy');word(T('لحظة، نبعتوا فيه','Sending your order'));
+  e.preventDefault();if(!at2||send.disabled)return;const b=send,err=$('.err',sheet);err.textContent='';b.disabled=true;b.classList.add('busy');word(T('جاري إرسال طلبكم…','Sending your order…'));
   try{
    store.set('am-me',{name:f.name.value,phone:f.phone.value});
    const o=await api('order',{items:lines().map(([id,qty])=>({id,qty})),kind:f.kind.value,table_no:+f.table_no.value,name:f.name.value,phone:f.phone.value,note:f.note.value,website:f.website.value,request_key:key});
    store.set('am-last',cart);store.set('am-kind',f.kind.value);visited({token:o.token});
-   cart={};store.set('am-basket',{at:0,c:{}});b.classList.replace('busy','done');word(T('وصل طلبكم','Order received'));navigator.vibrate?.(12);if(!calm)await new Promise(r=>setTimeout(r,650));location.href=`/amber-restaurant-site/o/${o.token}${en?'?en':''}`;
+   cart={};store.set('am-basket',{at:0,c:{}});b.classList.replace('busy','done');word(T('استلمنا طلبكم','Order received'));navigator.vibrate?.(12);if(!calm)await new Promise(r=>setTimeout(r,650));location.href=`/amber-restaurant-site/o/${o.token}${en?'?en':''}`;
   }catch(x){err.textContent=x.message;b.disabled=false;b.classList.remove('busy');if(x.code==='item')live();}
  };
  // Prices and sold-out dishes come live from the staff screen, so the printed page never goes stale.
@@ -193,7 +193,7 @@ if(rows.length){
    for(const [id,x] of Object.entries(j.items)){const c=cat.get(id);if(!c)continue;c.out=!x.available;if(x.price)c.p=x.price;
     const mine=[...cat.values()].filter(v=>v.r===c.r),inn=mine.filter(v=>!v.out),lo=Math.min(...inn.map(v=>v.p));
     c.r.classList.toggle('out',!inn.length);
-    $('.pr',c.r).textContent=!inn.length?T('خلص اليوم','Sold out'):inn.some(v=>v.p!==lo)?T('من ','from ')+money(lo):money(lo);}
+    $('.pr',c.r).textContent=!inn.length?T('مش متوفر اليوم','Unavailable today'):inn.some(v=>v.p!==lo)?T('من ','from ')+money(lo):money(lo);}
    draw();mine();
   }catch{}
  }
@@ -202,7 +202,7 @@ if(rows.length){
  function mine(){
   const last=Object.entries(store.get('am-last')||{}).filter(([id])=>has(id)),love=favs.map(id=>document.getElementById(id)).filter(Boolean),who=(store.get('am-me')||{}).name;
   box.hidden=!last.length&&!love.length;if(box.hidden)return;
-  box.innerHTML=`<div class="ghead"><h2>${last.length?T('مرحبتين بيكم من جديد','Welcome back')+(who?T('، ',', ')+`<bdi>${esc(who)}</bdi>`:''):T('الأطباق اللي حفظتوها','Your saved dishes')}</h2><button class="link" data-forget>${T('انسوا اختياراتي','Forget my choices')}</button></div>
+  box.innerHTML=`<div class="ghead"><h2>${last.length?T('مرحبتين بيكم من جديد','Welcome back')+(who?T('، ',', ')+`<bdi>${esc(who)}</bdi>`:''):T('الأطباق اللي حفظتوها','Your saved dishes')}</h2><button class="link" data-forget>${T('امسحوا اختياراتي السابقة','Clear my previous choices')}</button></div>
   ${last.length?`<div class="again"><div class="pics">${last.slice(0,4).map(([id])=>`<img src="/amber-restaurant-site/assets/m/${cat.get(id).r.id}.webp" width="96" height="96" alt="">`).join('')}</div><p><b>${T('طلبكم الأخير','Your last order')}</b>${last.map(([id,q])=>`${q} × ${esc(cat.get(id).n)}`).join(T(' · ',' · '))}</p><button class="btn" data-again>${T('نفس الطلب','Order it again')} · ${money(last.reduce((t,[id,q])=>t+cat.get(id).p*q,0))}</button></div>`:''}
   ${love.length?`${last.length?`<h3>${T('الأطباق اللي حفظتوها','Your saved dishes')}</h3>`:''}<ul class="love">${love.map(r=>`<li><button data-love="${r.id}"><img src="/amber-restaurant-site/assets/m/${r.id}.webp" width="160" height="160" alt=""><b>${esc($('b',r).textContent)}</b><span>${esc($('.pr',r).textContent)}</span></button></li>`).join('')}</ul>`:''}`;
  }
@@ -226,7 +226,8 @@ if(rows.length){
  // "شاي أحمر" and "Red Tea", the way people say it.
  const nice=id=>{const c=cat.get(id);if(!c.short)return c.n;const n=$('b',c.r).textContent;return c.short.toLowerCase().includes(T(n.split(' ')[0],n.split(' ').at(-1)).toLowerCase())?c.short:T(`${n} ${c.short}`,`${c.short} ${n}`);};
  const pic=id=>`/amber-restaurant-site/assets/m/${cat.get(id).r.id}.webp`,size=id=>/^(cold|hot)-/.test(id)?'s':/^(starters|salads|soups|desserts)-/.test(id)?'m':'l';
- const starters=()=>[[T('أول مرة نجوكم، زوز','First visit, two of us'),'grill-mix'],[T('عيلة ومعانا صغار','Family with kids'),'grill-amber-family-mix']];
+ const FAMILY=T('قعدة عائلية','A family meal'),BUDGET=T('على حسب ميزانيتنا','To suit our budget');
+ const starters=()=>[[FAMILY],[T('زوز ونبوا مشاوي','Two of us, we\'d like a grill')],[ANY],[BUDGET]];
  // A platter feeds several, so swapping four breakfasts for one sets one, not four.
  const feeds=new Map(pd.moods.flatMap(m=>m.big)),swapQ=(x,to)=>Math.max(1,Math.ceil(x.q*(feeds.get(x.id)||1)/(feeds.get(to)||1)));
  const buzz=()=>navigator.vibrate?.(8);
@@ -238,12 +239,12 @@ if(rows.length){
  const chips=l=>{quick.remove();if(!l?.length)return;log.append(quick);quick.innerHTML=l.slice(0,2).map(t=>`<button type="button">${esc(t)}</button>`).join('');};
  // A kind of food is half an answer: how many comes next, on the phone, so the host is only asked once.
  let half='';
- const HOWMANY=T('باهي. كم واحد أنتم؟','Lovely. How many of you?'),counts=()=>[1,2,3,4,5,6,8,10].map(n=>({n,t:n===1?T('أنا بروحي','Just me'):n===2?T('زوز','Two of us'):T(`احني ${n}`,`We are ${n}`)}));
+ const HOWMANY=T('باهي، كم شخص معاكم؟','Lovely. How many of you are there?'),counts=()=>[1,2,3,4,5,6,8,10].map(n=>({n,t:n===1?T('أنا بروحي','Just me'):n===2?T('زوز','Two of us'):T(`احني ${n}`,`We are ${n}`)}));
  function hello(){
   half='';round++;turns=[];shown=[];served=next=null;avoid=[];people=budget=null;health=busy=false;ai=true;tray.hidden=true;anew.hidden=true;pk.classList.remove('going');
   w={mood:null,people:null,kids:0,cap:0,total:null,no:[],side:true,drink:true,sweet:false};
   const last=Object.keys(store.get('am-last')||{}).find(has);
-  log.innerHTML='';chips();bubble(T('في شني خاطركم اليوم؟ اختاروا من هنا، ولا اكتبوا لنا شن تبوا.','What are you in the mood for today? Pick one, or just tell me in your own words.'));
+  log.innerHTML='';chips();bubble(T('مرحبتين بيكم في عنبر! شن خاطركم اليوم؟ قولولنا كم شخص وشن تحبوا تاكلوا، ونقترحوا عليكم طلب يناسبكم.','Welcome to Amber! What are you in the mood for? Tell us how many you are and what you fancy, and we\'ll suggest an order to suit you.'));
   // Mornings open on breakfasts, the rest of the day on kinds of food. The last plate is their own last order, or ours to choose.
   const l=[...['grill','house','italian','light','cafe'].map(m=>[name(moodOf(m)),FACES[m]]),[ANY,'starters-hummus']];if(last)l[l.length-1]=[T('زي آخر مرة','Like last time'),last];
   choices(l.filter(([,id])=>has(id)||cat.has(id)).map(([t,id])=>({t,id})));log.scrollTop=0;
@@ -251,23 +252,23 @@ if(rows.length){
  // Answers to tap, inside the thread: a plate for a kind of food, a number for how many. They go once anything is said.
  const choices=l=>{const d=document.createElement('div');d.className='pickers'+(l[0].n?' count':'');
   d.innerHTML=l.map((x,i)=>`<button type="button" class="${x.n?'num':'tile'}" style="--i:${i}" data-say="${esc(x.t)}"${x.n?` aria-label="${esc(x.t)}"`:''}>${x.id?`<img src="${pic(x.id)}" width="300" height="300" alt="">`:''}<span>${x.n||esc(x.t)}</span></button>`).join('');log.append(d);};
- const ANY=T('اختاروا لنا','You choose for us'),FACES={grill:'grill-amber-family-mix',house:'house-half-chicken',italian:'bread-amber-pizza',light:'salads-caesar',cafe:'desserts-mixed-fruit'};
+ const ANY=T('اختاروا لنا','Choose for us'),FACES={grill:'grill-amber-family-mix',house:'house-half-chicken',italian:'bread-amber-pizza',light:'salads-caesar',cafe:'desserts-mixed-fruit'};
  // What the guest said, and the host thinking: one small plate with dishes passing over it.
  function said(text){
   if(!pk.open)pick();$('.pickers',log)?.remove();chips();tray.hidden=true;anew.hidden=false;pk.classList.add('going');bubble(text,1);
  }
  function waiting(){
   const m=moodOf(w.mood)||pd.moods.find(m=>[...turns].some(t=>t.text.includes(name(m)))),l=(m?[FACES[m.id],...shuffle(m.main)]:shuffle(Object.values(FACES))).filter(has).slice(0,4),d=document.createElement('div');
-  d.className='wait';d.innerHTML=`<span class="pass">${l.map((id,n)=>`<img src="${pic(id)}" width="120" height="120" alt="" style="--i:${n}">`).join('')}</span>${T('نشوفوا لكم…','One moment…')}`;log.append(d);down(d);return d;
+  d.className='wait';d.innerHTML=`<span class="pass">${l.map((id,n)=>`<img src="${pic(id)}" width="120" height="120" alt="" style="--i:${n}">`).join('')}</span>${T('نختاروا لكم من المنيو…','Choosing from the menu…')}`;log.append(d);down(d);return d;
  }
  const order={l:0,m:1,s:2},tidy=p=>p.sort((a,b)=>order[size(a.id)]-order[size(b.id)]);
  // Draws one table inside the thread. The same one is redrawn when a plate changes.
  function put(o){
   tidy(o.plan);
-  o.el.innerHTML=`<header><h3>${esc(o.title)}</h3><button type="button" class="x" data-share aria-label="${T('ابعتوه لصاحبكم','Send to a friend')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8 12 3.5 16.5 8M5 13v6.5h14V13"/></svg></button></header>
-  ${[...(health?[T('عندكم حساسية أو نظام أكل خاص؟ خبّروا فريق الصالة قبل الطلب. الاقتراح ما يضمنش خلو أي طبق من مكوّن معيّن.','Allergy or special diet? Please tell our team before you order. This suggestion does not guarantee any dish is free of an ingredient.')]:[]),...o.notes].map(n=>`<p class="note">${n}</p>`).join('')}
+  o.el.innerHTML=`<header><h3>${esc(o.title)}</h3><button type="button" class="x" data-share aria-label="${T('شاركوا الاختيار','Share this selection')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8 12 3.5 16.5 8M5 13v6.5h14V13"/></svg></button></header>
+  ${[...(health?[T('لو عندكم حساسية من أي مكوّن أو عندكم نظام غذائي خاص، تأكدوا من فريق الصالة قبل الطلب. اقتراحات المضيف ما تضمنش خلو الأطباق من أي مكوّن.','If you have an allergy or follow a special diet, please check with our team before you order. The host\'s suggestions do not guarantee that a dish is free from any ingredient.')]:[]),...o.notes].map(n=>`<p class="note">${n}</p>`).join('')}
   <div class="plates">${o.plan.map((x,n)=>`<button type="button" class="pl ${x.fresh?'new':''}" style="--i:${n}" data-i="${n}"><span class="ph"><img src="${pic(x.id)}" width="200" height="200" alt="">${x.q>1?`<i>${x.q}</i>`:''}</span><b>${esc(nice(x.id))}</b></button>`).join('')}</div>
-  <div class="act">${open?`<button class="btn hot take" type="button"${o.plan.length?'':' disabled'}><span>${T('نبوا هذا','We’ll take it')}</span><span data-sum>${money(cost(o.plan))}</span></button>`:`<p data-sum>${money(cost(o.plan))}</p>`}<button class="btn flip" type="button">${T('خيار ثاني','Another option')}</button></div>`;
+  <div class="act">${open?`<button class="btn hot take" type="button"${o.plan.length?'':' disabled'}><span>${T('نبوا هذا','We’ll take it')}</span><span data-sum>${money(cost(o.plan))}</span></button>`:`<p data-sum>${money(cost(o.plan))}</p>`}<button class="btn flip" type="button">${T('اقتراح ثاني','Another suggestion')}</button></div>`;
   o.plan.forEach(x=>delete x.fresh);
  }
  // The host replies with a table.
@@ -277,10 +278,10 @@ if(rows.length){
 
  const wire=p=>p.map(x=>({id:x.id,q:x.q}));
  const ask=(text,x={})=>api('host',{turns:[...turns,{me:true,text}].slice(-10),people,avoid,budget,table:wire(served?.plan||[]),liked:[...new Set([...Object.keys(store.get('am-last')||{}),...[...cat.keys()].filter(id=>favs.includes(id.split('~')[0]))])].slice(0,12),...x});
- const KIND={other:T('شي مختلف','Something different'),save:T('خيار أخف','A lighter one'),treat:T('خيار أميز','A special one')};
- const option=(r,kind)=>({title:r.title&&!shown.some(o=>o.title===r.title)?r.title:KIND[kind]||T('اخترنا لكم','Our pick'),say:r.say,plan:r.table.filter(x=>has(x.id)),replies:r.replies,notes:r.over?[T('هذا أقرب مجموع لميزانيتكم، بس فوقها شوية.','This is the closest we got. It is a little over your budget.')]:[]});
+ const KIND={other:T('حاجة مختلفة','Something different'),save:T('حاجة أخف','Something lighter'),treat:T('حاجة مميزة','Something special')};
+ const option=(r,kind)=>({title:r.title&&!shown.some(o=>o.title===r.title)?r.title:KIND[kind]||T('اخترنا لكم','Our pick'),say:r.say,plan:r.table.filter(x=>has(x.id)),replies:r.replies,notes:r.over?[T('هذا أقرب اختيار لميزانيتكم، لكن سعره أعلى بشوية.','This is the closest match to your budget, but it costs a little more.')]:[]});
  // Another option is made quietly while the guest looks at this one, and only joins the thread when they ask for it.
- const MORE=T('خيار ثاني','Another option'),kindNow=()=>['other','save','treat'][(shown.length-1)%3];
+ const MORE=T('اقتراح ثاني','Another suggestion'),kindNow=()=>['other','save','treat'][(shown.length-1)%3];
  const make=kind=>ask(MORE,{more:kind,had:[...new Set(shown.flatMap(x=>x.plan.map(y=>y.id)))]}).then(r=>r.by==='ai'?option(r,kind):null).catch(()=>null);
  function ahead(){next=ai&&shown.length<6?{of:served,p:make(kindNow())}:null;}
  async function flip(){
@@ -288,7 +289,7 @@ if(rows.length){
   if(ai)o=await(next?.of===served?next.p:make(kind));else await new Promise(f=>setTimeout(f,calm?0:500));
   if(mine!==round)return;busy=false;next=null;d.remove();
   if(!o?.plan.length)o=another(kind);
-  if(!o?.plan.length)return tell(T('ما لقيتش خيار ثاني توا. قولولي شن نبدّل في هذا.','I could not find another one just now. Tell me what to change in this one.'),[T('خلوها أرخص','Make it cheaper'),T('زيدوا حلو','Add dessert')]);
+  if(!o?.plan.length)return tell(T('ما لقيناش اقتراح ثاني يناسبكم توا. قولولنا شن تحبوا نبدّلوا.','We couldn\'t find another suitable suggestion just now. Tell us what you\'d like to change.'),[T('نبوها بسعر أقل','We\'d like it cheaper'),T('زيدوا حلويات','Add dessert')]);
   turns.push({me:true,text:MORE},{me:false,text:o.say});serve(o);
  }
  const tell=(text,l)=>{bubble(text);chips(l);};
@@ -308,7 +309,7 @@ if(rows.length){
  // If the extras do not fit the budget, they come off one by one, and the guest is told.
  function arrange(){
   const notes=[],left=[];
-  if(!moodOf(w.mood).main.some(id=>fits(id))){const m=moodOf('italian');notes.push(T(`ما فيش ${name(moodOf(w.mood))} تناسب اختياركم، رتّبناها ${name(m)}.`,`No ${name(moodOf(w.mood)).toLowerCase()} fits that, so we went with ${name(m).toLowerCase()}.`));w.mood='italian';}
+  if(!moodOf(w.mood).main.some(id=>fits(id))){const m=moodOf('italian');notes.push(T(`ما لقيناش ${name(moodOf(w.mood))} تناسب طلبكم، فاخترنا لكم ${name(m)}.`,`No ${name(moodOf(w.mood)).toLowerCase()} fits that, so we went with ${name(m).toLowerCase()}.`));w.mood='italian';}
   const a={...w},cap=a.cap*a.people;let best,low;
   for(;;){
    best=low=null;
@@ -316,9 +317,9 @@ if(rows.length){
    const drop=!best&&['sweet','side','drink'].find(k=>a[k]);if(!drop)break;
    a[drop]=false;left.push(drop);
   }
-  if(!best)notes.push(T('هذا أقل مجموع لقيناه لاختياراتكم، وفوق ميزانيتكم.','This is the lowest total we found for those choices. It is over your budget.'));
-  else if(left.length)notes.push(T('باش نبقوا في ميزانيتكم، خلّيناها من غير ','To stay in your budget we left out ')+left.map(k=>({sweet:T('حلو','dessert'),side:T('مقبلات','starters'),drink:T('مشروبات','drinks')})[k]).join(T(' و',' and '))+'.');
-  return {title:name(moodOf(w.mood)),say:T('فيها شي للكل. اضغطوا على أي طبق تبدّلوه.','Something for everyone. Tap any plate to change it.'),plan:best||low,notes,replies:[T('خلوها أرخص','Cheaper'),w.sweet?T('بدون حلو','No dessert'):T('زيدوا حلو','Add dessert')]};
+  if(!best)notes.push(T('هذا أقل سعر لقيناه لاختياراتكم، لكنه أعلى من ميزانيتكم.','This is the lowest total we could find for those choices, but it is over your budget.'));
+  else if(left.length)notes.push(T('باش يكون السعر على حسب ميزانيتكم، اخترنا لكم من غير ','To stay within your budget, we left out ')+left.map(k=>({sweet:T('حلويات','dessert'),side:T('مقبلات','starters'),drink:T('مشروبات','drinks')})[k]).join(T(' و',' and '))+'.');
+  return {title:name(moodOf(w.mood)),say:T('هذا اقتراحنا لكم. تقدروا تبدّلوا أي طبق.','Here is our suggestion. You can swap any dish.'),plan:best||low,notes,replies:[T('نبوها بسعر أقل','We\'d like it cheaper'),w.sweet?T('بدون حلويات','No dessert'):T('زيدوا حلويات','Add dessert')]};
  }
  function another(kind){
   if(!w.mood||!w.people)return null;const keep={...w},each=cost(shown[0].plan)/w.people;
@@ -327,9 +328,11 @@ if(rows.length){
   const o=arrange();w=keep;return o;
  }
  // Returns an option, or a question with its answers.
- function alone(r,plan){
+ function alone(r,plan,text=''){
+  if(/قعدة عائلية|عيلة|family/i.test(text)&&!r.mood)w.any=true;
+  if(/ميزاني|budget/i.test(text)&&!r.total&&!r.each)return {ask:T('قداش ميزانيتكم وكم شخص معاكم؟','What is your budget, and how many of you are there?'),replies:[T('احني 2 وميزانيتنا 150 دينار','Two of us, 150 dinars'),T('احني 4 وميزانيتنا 300 دينار','Four of us, 300 dinars')]};
   // Not a word about food or people: say so, and leave the table as it is.
-  if(!['mood','people','kids','side','drink','sweet','each','total','change','allergy'].some(k=>r[k]!==null&&r[k]!==undefined&&r[k]!==false&&r[k]!=='')&&!r.no?.length&&!w.any)return {ask:T('هذي ما فهمتهاش مليح. قولولي كم واحد أنتم وشن خاطركم، زي: احني أربعة ونبوا مشاوي.','I did not quite catch that. Tell me how many you are and what you feel like, for example: four of us, grill.'),replies:plan?[T('خلوها أرخص','Make it cheaper'),T('زيدوا حلو','Add dessert')]:[T('زوز، مشاوي','Two of us, grill'),T('احني 4، بحريات','We are 4, seafood')]};
+  if(!['mood','people','kids','side','drink','sweet','each','total','change','allergy'].some(k=>r[k]!==null&&r[k]!==undefined&&r[k]!==false&&r[k]!=='')&&!r.no?.length&&!w.any)return {ask:T('معليش، ما فهمناش طلبكم. قولولنا كم شخص وشن خاطركم اليوم.','Sorry, we didn\'t quite understand. Tell us how many you are and what you\'re in the mood for.'),replies:plan?[T('نبوها بسعر أقل','We\'d like it cheaper'),T('زيدوا حلويات','Add dessert')]:[T('زوز ونبوا مشاوي','Two of us, we\'d like a grill'),T('احني 4، أطباق عنبر','Four of us, signature dishes')]};
   for(const k of ['mood','people','side','drink','sweet'])if(r[k]!==null)w[k]=r[k];
   w.people??=people;if(r.kids!==null)w.kids=Math.min(r.kids,w.people??20);else if(w.people&&w.kids>=w.people)w.kids=0;
   w.no=[...new Set([...w.no,...r.no])];
@@ -339,7 +342,7 @@ if(rows.length){
   people=w.people;
   if(!w.people)return {ask:HOWMANY,pick:counts()};
   if(!w.mood&&w.any)w.mood=shuffle(['grill','house','italian'].filter(m=>moodOf(m).main.some(id=>fits(id))))[0]||null;
-  if(!w.mood)return {ask:T('وفي شني خاطركم؟','And what are you in the mood for?'),pick:pd.moods.filter(m=>m.main.some(id=>fits(id))).map(m=>({t:name(m),id:fits(FACES[m.id])?FACES[m.id]:m.main.find(id=>fits(id))}))};
+  if(!w.mood)return {ask:T('شن خاطركم اليوم؟','What are you in the mood for?'),pick:pd.moods.filter(m=>m.main.some(id=>fits(id))).map(m=>({t:name(m),id:fits(FACES[m.id])?FACES[m.id]:m.main.find(id=>fits(id))}))};
   return arrange();
  }
 
@@ -355,7 +358,7 @@ if(rows.length){
   // Asked about something else, the AI often sends the same table back: the words are the whole answer then.
   const key=p=>p.map(x=>x.id+x.q).sort().join();
   if(ai){health||=r.health;avoid=r.avoid;people=r.people||people;budget=r.budget||budget;o=option(r);if(!o.plan.length||plan&&key(plan)===key(o.plan))o={ask:r.say,replies:r.replies};}
-  else{health||=r.words.allergy;o=alone(r.words,plan);}
+  else{health||=r.words.allergy;o=alone(r.words,plan,text);}
   turns.push({me:false,text:o.ask||o.say});
   // A question, or an answer about something else. The last table stays where it is in the thread.
   if(o.ask){tell(o.ask,o.replies);if(o.pick)choices(o.pick);return;}
@@ -369,8 +372,8 @@ if(rows.length){
  async function plate(i){
   at=i;const o=served,x=o.plan[i],c=cat.get(x.id),mine=round,key=x.id;
   tray.innerHTML=`<div class="hd"><div><h3>${esc(nice(x.id))}</h3><p>${money(c.p*x.q)}${x.why?T('، ',', ')+esc(x.why):''}</p></div><button type="button" class="x" data-shut aria-label="${T('إغلاق','Close')}">×</button></div>
-  <div class="alts"><p>${T('بدّلوه بواحد من هذوما','Put one of these instead')}</p><div aria-live="polite">${'<span class="pl"><span class="ph blank"></span></span>'.repeat(3)}</div></div>
-  <div class="more"><div class="qty"><button type="button" data-q="-1" aria-label="${T('نقّصوا','Less')}">−</button><span>${x.q}</span><button type="button" data-q="1" aria-label="${T('زيدوا','More')}">+</button></div><button type="button" class="send" data-off>${T('شيلوه','Take it off')}</button></div>`;
+  <div class="alts"><p>${T('اختاروا طبق ثاني من الخيارات هذي','Choose another dish from these options')}</p><div aria-live="polite">${'<span class="pl"><span class="ph blank"></span></span>'.repeat(3)}</div></div>
+  <div class="more"><div class="qty"><button type="button" data-q="-1" aria-label="${T('نقّصوا','Less')}">−</button><span>${x.q}</span><button type="button" data-q="1" aria-label="${T('زيدوا','More')}">+</button></div><button type="button" class="send" data-off>${T('نحّوا الطبق','Remove dish')}</button></div>`;
   tray.hidden=false;$('[data-shut]',tray).focus({preventScroll:true});
   o.swaps??={};let l=o.swaps[key];
   if(!l){
@@ -387,7 +390,7 @@ if(rows.length){
   if('shut' in d)tray.hidden=true;
   else if('off' in d){o.plan.splice(at,1);tray.hidden=true;put(o);}
   else if(d.q){x.q=Math.max(1,Math.min(30,x.q+ +d.q));$('.qty span',tray).textContent=x.q;$('.hd p',tray).textContent=money(cat.get(x.id).p*x.q);put(o);}
-  else if(d.to){const y=o.plan.find(z=>z.id===d.to),q=swapQ(x,d.to);if(y){y.q+=q;o.plan.splice(at,1);}else{x.q=q;x.id=d.to;x.fresh=true;delete x.why;}o.title=T('على ذوقكم','Made your way');buzz();tray.hidden=true;put(o);}
+  else if(d.to){const y=o.plan.find(z=>z.id===d.to),q=swapQ(x,d.to);if(y){y.q+=q;o.plan.splice(at,1);}else{x.q=q;x.id=d.to;x.fresh=true;delete x.why;}o.title=T('على كيفكم','Made your way');buzz();tray.hidden=true;put(o);}
  };
  const shut=()=>{const on=!tray.hidden;tray.hidden=true;return on;};
  pk.addEventListener('cancel',e=>{if(shut())e.preventDefault();});
@@ -400,7 +403,7 @@ if(rows.length){
  const wide=matchMedia('(hover:hover)').matches;
  $$('.say').forEach(x=>x.onsubmit=e=>{e.preventDefault();const t=x.text.value;if(busy||!t.trim())return;x.reset();if(!wide)x.text.blur();hear(t);if(wide)line.focus();});
  const first=$('.ask-us .quick');first.innerHTML=starters().map(([t])=>`<button type="button">${t}</button>`).join('');
- first.onclick=e=>{const b=e.target.closest('button');if(b){hello();hear(b.textContent);}};
+ first.onclick=e=>{const b=e.target.closest('button');if(b){const t=b.textContent;hello();if(t===ANY||t===FAMILY)w.any=true;hear(t);}};
  anew.onclick=()=>{hello();if(wide)line.focus();};
  quick.onclick=e=>{const b=e.target.closest('button');if(b)hear(b.textContent);};
  log.onclick=e=>{
@@ -416,7 +419,7 @@ if(rows.length){
  };
  // An option someone sent: shown first, never dropped straight into the basket.
  const sent=(new URLSearchParams(location.search).get('set')||'').split(',').slice(0,30).map(x=>/^([\w~-]+)\.(\d{1,2})$/.exec(x)).filter(m=>m&&has(m[1])&&+m[2]>0).map(m=>({id:m[1],q:Math.min(30,+m[2])}));
- if(sent.length){hello();$('.pickers',log).remove();log.innerHTML='';anew.hidden=false;ai=false;const say=T('هذا وصلكم من صاحبكم. خلوه هكي، ولا قولولي شن نبدّل.','Your friend sent you this. Keep it as it is, or tell me what to change.');turns=[{me:false,text:say}];serve({title:T('وصلتكم من صاحبكم','From your friend'),say,plan:sent,notes:[],replies:[T('خلوها أرخص','Make it cheaper'),T('زيدوا حلو','Add dessert')]});ai=true;pk.showModal();}
+ if(sent.length){hello();$('.pickers',log).remove();log.innerHTML='';anew.hidden=false;ai=false;const say=T('الاختيار هذا شاركوه معاكم. تقدروا تعدّلوا عليه على كيفكم.','Someone shared this selection with you. You can change it however you like.');turns=[{me:false,text:say}];serve({title:T('اختيار شاركوه معاكم','Shared with you'),say,plan:sent,notes:[],replies:[T('نبوها بسعر أقل','We\'d like it cheaper'),T('زيدوا حلويات','Add dessert')]});ai=true;pk.showModal();}
  draw();live();
  setInterval(()=>document.hidden||live(),60000);
  const norm=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْ]/g,'');
@@ -462,7 +465,7 @@ function digits(s){return s.replace(/[^\d٠-٩]/g,'').length;}
 function club(f){
  const box=$('.club',f),tel=f.phone,note=$('[data-club]',box),get=$('.cl-get',box),known=new Map();let timer;
  const full=()=>digits(tel.value)>=9;
- const say=c=>{const has=c===true;box.classList.toggle('yes',has);get.hidden=has;note.textContent=has?T('عندكم بطاقة. الكاش باك ينضاف بعد الدفع.','You have a card. Cashback is added after you pay.'):'';};
+ const say=c=>{const has=c===true;box.classList.toggle('yes',has);get.hidden=has;note.textContent=has?T('عندكم بطاقة عنبر. الكاش باك ينضاف بعد الدفع.','You have an Amber card. Cashback is added after payment.'):'';};
  const look=async()=>{const p=tel.value.trim();if(!known.has(p)){const c=await api('card',{phone:p}).then(r=>r.card,()=>null);if(c===null)return;known.set(p,c);}if(tel.value.trim()===p)say(known.get(p));};
  tel.addEventListener('input',()=>{clearTimeout(timer);say(null);if(full())timer=setTimeout(look,500);});
  tel.addEventListener('blur',()=>{if(tel.value.trim()&&!full())note.textContent=T('الرقم ناقص. اكتبوه كامل، مثلاً 0912345678.','That number is too short. Write it in full, like 0912345678.');});
@@ -471,7 +474,7 @@ function club(f){
   if(!f.name.value.trim()){note.textContent=T('اكتبوا الاسم أولاً.','Enter your name first.');return f.name.focus();}
   if(!full()){note.textContent=T('اكتبوا رقم الموبايل كامل.','Enter your full mobile number.');return tel.focus();}
   get.disabled=true;
-  try{const p=tel.value.trim();await api('join',{name:f.name.value,phone:p});known.set(p,true);say(true);note.textContent=T('تمام، بطاقتكم جاهزة. الكاش باك ينضاف بعد الدفع.','Your card is ready. Cashback is added after you pay.');}
+  try{const p=tel.value.trim();await api('join',{name:f.name.value,phone:p});known.set(p,true);say(true);note.textContent=T('تمام، بطاقة عنبر جاهزة. الكاش باك ينضاف بعد الدفع.','Your Amber card is ready. Cashback is added after payment.');}
   catch(x){note.textContent=x.message;}get.disabled=false;
  });
  if(full())look();
@@ -511,7 +514,7 @@ if(bf){
  // Two short steps. The phone's own back button goes back one step, not off the page.
  function step(n,move=true){
   $$('[data-step]',bf).forEach(x=>x.hidden=+x.dataset.step!==n);$('.back',bf).hidden=n===1;
-  $('[data-title]',bf).textContent=n===1?T('متى تجوا؟','When are you coming?'):T('باسم من؟','Who is it for?');$('[data-count]',bf).textContent=T(`خطوة ${n} من 2`,`Step ${n} of 2`);$$('.stepper i',bf).forEach((x,i)=>x.classList.toggle('on',i<n));
+  $('[data-title]',bf).textContent=n===1?T('إمتى تحبوا تجوا؟','When would you like to come?'):T('الحجز باسم من؟','Who is the booking for?');$('[data-count]',bf).textContent=T(`خطوة ${n} من 2`,`Step ${n} of 2`);$$('.stepper i',bf).forEach((x,i)=>x.classList.toggle('on',i<n));
   if(n===2){const p=guests();$('[data-when] span',bf).textContent=`${say(bf.date.value,{weekday:'long',day:'numeric',month:'long'})}، ${hhmm(slot)}، ${T(p===1?'شخص واحد':p===2?'شخصين':p<11?p+' أشخاص':p+' شخص',p===1?'1 guest':p+' guests')}`.replaceAll('،',T('،',','));}
   else times();
   if(move){$('[data-title]',bf).focus({preventScroll:true});scrollTo({top:bf.getBoundingClientRect().top+scrollY-96,behavior:calm?'auto':'smooth'});}
@@ -542,14 +545,14 @@ if(live){
  if(E){document.documentElement.lang='en';document.documentElement.dir='ltr';const k=$('.book-now');k.textContent='Book now';k.href='/amber-restaurant-site/en/book/';}
  const m=n=>t(`${n} د.ل`,`${n} LYD`);
  // Shown to everyone once the bill is settled, happy or not.
- const rate=()=>`<section class="rate"><h2>${t('كيف كانت زيارتكم؟','How was your visit?')}</h2><p>${t('اكتبوا رأيكم على Google كما هو. يساعد ناس ثانية تختار، ويساعدنا نتحسّنوا.','Tell us on Google, just as it was. It helps other people choose and helps us get better.')}</p><a class="btn hot" data-rate href="${review}" rel="noopener">${t('قيّمونا على Google','Review us on Google')}</a></section>`;
- const tell=`<div class="tell" hidden><button class="btn" type="button">${b?t('خبّرونا لما يتأكد الحجز','Notify me when it is confirmed'):t('خبّرونا لما يجهز الطلب','Notify me when it is ready')}</button><small>${t('إشعار على هذا الجهاز، وبعد زيارتكم نسألوكم على رأيكم مرة وحدة.','A notification on this device, and one request for your opinion after your visit.')}</small></div>`;
+ const rate=()=>`<section class="rate"><h2>${t('كيف كانت قعدتكم في عنبر؟','How was your time at Amber?')}</h2><p>${t('رأيكم يهمنا. شاركونا تجربتكم على Google باش نقدروا نطوّروا خدمتنا.','Your opinion matters to us. Share your experience on Google to help us improve.')}</p><a class="btn hot" data-rate href="${review}" rel="noopener">${t('شاركوا رأيكم على Google','Share your review on Google')}</a></section>`;
+ const tell=`<div class="tell" hidden><button class="btn" type="button">${b?t('بلّغوني لما يتأكد الحجز','Notify me when my booking is confirmed'):t('بلّغوني لما يجهز الطلب','Notify me when my order is ready')}</button><small>${t('إشعار على الجهاز هذا، وبعد زيارتكم نسألوكم على رأيكم مرة وحدة.','A notification on this device, and one request for your opinion after your visit.')}</small></div>`;
  let pushKey=null;
  const b64=k=>btoa(String.fromCharCode(...new Uint8Array(k||[]))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  const wire=()=>{
   const r=$('[data-rate]',live);if(r)r.onclick=()=>visited({token,b,asked:true});
   const n=$('.tell',live);if(!n||!pushKey||Notification.permission==='denied')return;
-  n.hidden=false;if(store.get('am-told')===token&&Notification.permission==='granted'){n.innerHTML=`<p>${t('تمام، نبعتوا لكم إشعار.','Done. We will notify you.')}</p>`;return;}
+  n.hidden=false;if(store.get('am-told')===token&&Notification.permission==='granted'){n.innerHTML=`<p>${t('تمام، بنوصّلوا لكم إشعار لما تتغيّر الحالة.','Done. We\'ll notify you when the status changes.')}</p>`;return;}
   $('button',n).onclick=async e=>{
    e.currentTarget.disabled=true;
    try{
@@ -558,31 +561,31 @@ if(live){
     let s=await reg.pushManager.getSubscription();if(s&&b64(s.options.applicationServerKey)!==pushKey){await s.unsubscribe();s=null;}
     s||=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey});
     await api('push',{token,booking:b,sub:s.toJSON(),lang:t('ar','en')});store.set('am-told',token);wire();
-   }catch{n.innerHTML=`<p>${t('ما قدرناش نفعّلوا الإشعارات على هذا الجهاز. خلّوا الصفحة مفتوحة، تتحدّث بروحها.','Notifications could not be switched on here. Keep this page open, it updates by itself.')}</p>`;}
+   }catch{n.innerHTML=`<p>${t('ما قدرناش نفعّلوا الإشعارات على الجهاز هذا. خلّوا الصفحة مفتوحة، تتحدّث بروحها.','Notifications could not be switched on here. Keep this page open, it updates by itself.')}</p>`;}
   };
  };
  if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)api('push').then(j=>{pushKey=j.key;wire();}).catch(()=>{});
  // The moment it is all for: paid, and the cashback is already on the card.
- const paid=(o,sum)=>`<div class="paid"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="m15 24.500 6.500 6.500L33.500 18"/></svg><h1>${t(`وصل الدفع، شكراً ${esc(o.name)}`,`Paid. Thank you, ${esc(o.name)}`)}</h1>${o.cash?`<p>${o.cash==='done'?t(`انحسبت ${m(sum)} على بطاقتكم، والكاش باك انضاف لرصيدكم.`,`${m(sum)} counted on your card. Your cashback is there now.`):t(`${m(sum)} في الطريق لبطاقتكم.`,`${m(sum)} is on its way to your card.`)}</p><img src="/amber-restaurant-site/assets/${t('card','card-en')}.webp" width="469" height="677" alt="${t('بطاقة مطعم عنبر','The Amber Restaurant card')}">`:''}</div>`;
+ const paid=(o,sum)=>`<div class="paid"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="m15 24.500 6.500 6.500L33.500 18"/></svg><h1>${t(`وصل الدفع، شكراً ${esc(o.name)}`,`Paid. Thank you, ${esc(o.name)}`)}</h1>${o.cash?`<p>${o.cash==='done'?t('تمت إضافة الكاش باك لرصيدكم في بطاقة عنبر.','Your cashback has been added to your Amber card balance.'):t('الكاش باك قيد الإضافة لرصيدكم في بطاقة عنبر.','Your cashback is being added to your Amber card balance.')}</p><img src="/amber-restaurant-site/assets/${t('card','card-en')}.webp" width="469" height="677" alt="${t('بطاقة مطعم عنبر','The Amber Restaurant card')}">`:''}</div>`;
  const order=o=>{
-  const flow=[['new',t('وصل الطلب','Received')],['preparing',t('في المطبخ','In the kitchen')],['ready',o.kind==='pickup'?t('جاهز للاستلام','Ready to collect'):t('جاي لطاولتكم','On its way')],['served',t('بالهناء','Enjoy')]],at=flow.findIndex(x=>x[0]===o.status);
+  const flow=[['new',t('استلمنا طلبكم','Order received')],['preparing',t('طلبكم قيد التحضير','Being prepared')],['ready',o.kind==='pickup'?t('طلبكم جاهز للاستلام','Ready to collect'):t('طلبكم في الطريق لطاولتكم','On its way to your table')],['served',t('بالصحة والعافية','Enjoy your meal')]],at=flow.findIndex(x=>x[0]===o.status);
   const good=o.paid&&o.status!=='cancelled';
-  return `${good?paid(o,o.total)+rate():''}<p>${o.kind==='pickup'?t('استلام من المطعم','Pickup from the restaurant'):t(`الطاولة ${o.table_no}`,`Table ${o.table_no}`)}</p>${good?`<h2>${t('رقم طلبكم','Your order number')}</h2>`:`<h1>${o.status==='cancelled'?t('انلغى الطلب','Order cancelled'):t(`شكراً ${esc(o.name)}، رقم طلبكم`,`Thank you ${esc(o.name)}, your order number`)}</h1>`}<span class="num">${o.number}</span>
+  return `${good?paid(o,o.total)+rate():''}<p>${o.kind==='pickup'?t('استلام من المطعم','Collect from restaurant'):t(`الطاولة ${o.table_no}`,`Table ${o.table_no}`)}</p>${good?`<h2>${t('رقم طلبكم','Your order number')}</h2>`:`<h1>${o.status==='cancelled'?t('تم إلغاء الطلب','Order cancelled'):t(`شكراً ${esc(o.name)}، رقم طلبكم`,`Thank you ${esc(o.name)}, your order number`)}</h1>`}<span class="num">${o.number}</span>
   ${o.status==='cancelled'?`<p>${t('كلّموا فريق الصالة لو تحتاجوا مساعدة.','Please speak to our team if you need help.')}</p>`:`<ol class="steps">${flow.map((x,i)=>`<li class="${i<=at?'on':''}">${x[1]}</li>`).join('')}</ol>`}
   ${o.lines.map(l=>`<div class="line"><span>${l.qty} × ${esc(E?l.en:l.ar)}</span><span>${m(l.price*l.qty)}</span></div>`).join('')}<p class="sum" style="margin-top:16px"><span>${t('المجموع','Total')}</span><span>${m(o.total)}</span></p>
-  ${good?'':`<p style="margin:18px 0 26px">${t('الدفع في المطعم.','Pay at the restaurant.')}</p>`}${!o.paid&&['new','preparing'].includes(o.status)?tell:''}<a class="btn" href="${E?'/amber-restaurant-site/en':'/amber-restaurant-site'}/menu/">${t('زيدوا طلب ثاني','Order something else')}</a>`;
+  ${good?'':`<p style="margin:18px 0 26px">${t('الدفع في المطعم','Pay at the restaurant')}</p>`}${!o.paid&&['new','preparing'].includes(o.status)?tell:''}<a class="btn" href="${E?'/amber-restaurant-site/en':'/amber-restaurant-site'}/menu/">${t('زيدوا طلب ثاني','Order something else')}</a>`;
  };
  const booking=o=>{
   const when=new Date(o.start_at).toLocaleString(E?'en-GB':'ar-LY-u-nu-latn',{timeZone:'Africa/Tripoli',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',hour12:false});
-  const s={requested:[t('وصلنا طلب الحجز','We have your request'),t('فريقنا يأكد لكم الطاولة. خلّوا هذه الصفحة عندكم، الحالة تتحدّث فيها.','Our team will confirm your table. Keep this page: it updates by itself.')],confirmed:[t('طاولتكم محجوزة','Your table is booked'),t('نستنوا فيكم.','See you then.')],arrived:[t('مرحبتين بيكم','Welcome'),''],done:[t('شكراً لزيارتكم','Thank you for coming'),''],cancelled:[t('انلغى الحجز','Booking cancelled'),''],no_show:[t('انتهى الحجز','Booking closed'),'']}[o.status];
-  const area={indoor:t('الصالة الداخلية','Indoors'),vip:t('الغرفة الخاصة','Private room'),any:t('أي مكان متاح','Any area')}[o.area];
+  const s={requested:[t('طلبكم قيد التأكيد','Booking awaiting confirmation'),t('استلمنا طلب الحجز. تابعوا حالته من الصفحة هذي لين يتم التأكيد.','We have received your booking request. Follow its status on this page until it is confirmed.')],confirmed:[t('تم تأكيد حجزكم','Booking confirmed'),t('نستنوا فيكم. مرحبتين بيكم في عنبر.','We look forward to welcoming you to Amber.')],arrived:[t('مرحبتين بيكم في عنبر','Welcome to Amber'),''],done:[t('شكراً لزيارتكم','Thank you for visiting Amber'),t('نورتونا، ونستنوا في زيارتكم الجاية.','We look forward to welcoming you back.')],cancelled:[t('تم إلغاء الحجز','Booking cancelled'),t('نتمنوا نشوفوكم في زيارة ثانية.','We hope to see you another time.')],no_show:[t('انتهى الحجز','Booking closed'),'']}[o.status];
+  const area={indoor:t('الصالة','Main dining room'),vip:t('الغرفة الخاصة','Private room'),any:t('أي مكان متاح','Any available table')}[o.area];
   const good=o.status==='done'&&o.bill;
-  return `${good?paid(o,o.bill)+rate():`<h1>${s[0]}</h1><p class="lead" style="margin:14px 0 26px">${s[1]}</p>`}<div class="line"><span>${t('الموعد','When')}</span><b>${when}</b></div><div class="line"><span>${t('الأشخاص','Guests')}</span><b>${o.party}</b></div><div class="line"><span>${t('المكان','Area')}</span><b>${area}</b></div>${o.status==='done'?good?'':rate():o.status==='requested'?tell:''}<div class="row" style="margin-top:28px"><a class="btn hot" href="${E?'/amber-restaurant-site/en':'/amber-restaurant-site'}/menu/">${t('تصفّحوا المنيو','See the menu')}</a>${['requested','confirmed'].includes(o.status)?`<button class="btn" data-cancel>${t('إلغاء الحجز','Cancel booking')}</button>`:''}</div><p class="err" role="alert"></p>`;
+  return `${good?paid(o,o.bill)+rate():`<h1>${s[0]}</h1><p class="lead" style="margin:14px 0 26px">${s[1]}</p>`}<div class="line"><span>${t('الموعد','When')}</span><b>${when}</b></div><div class="line"><span>${t('الأشخاص','Guests')}</span><b>${o.party}</b></div><div class="line"><span>${t('المكان','Area')}</span><b>${area}</b></div>${o.status==='done'?good?'':rate():o.status==='requested'?tell:''}<div class="row" style="margin-top:28px"><a class="btn hot" href="${E?'/amber-restaurant-site/en':'/amber-restaurant-site'}/menu/">${t('شوفوا المنيو','View the menu')}</a>${['requested','confirmed'].includes(o.status)?`<button class="btn" data-cancel>${t('إلغاء الحجز','Cancel booking')}</button>`:''}</div><p class="err" role="alert"></p>`;
  };
  let last='';
  const load=async()=>{
   try{const o=await api((b?'table/':'order/')+token),h=b?booking(o):order(o);if(h!==last){live.innerHTML=last=h;wire();
-   const c=$('[data-cancel]');if(c)c.onclick=async()=>{if(!confirm(t('تلغوا الحجز؟','Cancel this booking?')))return;try{await api('table/'+token,{});load();}catch(x){$('.err',live).textContent=x.message;}};}
+   const c=$('[data-cancel]');if(c)c.onclick=async()=>{if(!confirm(t('متأكدين تبوا تلغوا الحجز؟','Are you sure you want to cancel your booking?')))return;try{await api('table/'+token,{});load();}catch(x){$('.err',live).textContent=x.message;}};}
    if(['served','cancelled','done','no_show'].includes(o.status)&&(b||o.paid||o.status==='cancelled')&&o.cash!=='wait')return;}
   catch(x){if(!last)live.innerHTML=`<h1>${esc(x.message)}</h1>`;if(x.code==='not_found')return;}
   setTimeout(load,b?20000:7000);
@@ -595,7 +598,7 @@ const visit=store.get('am-visit');
 if(visit&&!visit.asked&&!live&&Date.now()-visit.at>2*36e5&&Date.now()-visit.at<14*864e5)api((visit.b?'table/':'order/')+visit.token).then(o=>{
  if(!(visit.b?o.status==='done':o.paid&&o.status!=='cancelled')||$('.bar.up'))return;
  const a=document.createElement('aside');a.className='howwas';
- a.innerHTML=`<p>${T('كيف كانت زيارتكم الأخيرة؟','How was your last visit?')}</p><a class="btn hot" href="${review}" rel="noopener">${T('قيّمونا على Google','Review on Google')}</a><button class="x" aria-label="${T('إغلاق','Close')}">×</button>`;
+ a.innerHTML=`<p>${T('كيف كانت قعدتكم في عنبر؟','How was your time at Amber?')}</p><a class="btn hot" href="${review}" rel="noopener">${T('شاركوا رأيكم على Google','Share your review on Google')}</a><button class="x" aria-label="${T('إغلاق','Close')}">×</button>`;
  const end=()=>{store.set('am-visit',{...visit,asked:true});a.remove();};$('a',a).addEventListener('click',end);$('.x',a).onclick=end;document.body.append(a);
 }).catch(()=>{});
 /* Homepage: the bottom buttons arrive once the big menu button has scrolled away, so the first screen has one clear way in. */

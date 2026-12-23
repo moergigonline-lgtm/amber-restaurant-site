@@ -4,7 +4,7 @@ import {readWords} from './wish.js';
 const ROOT=document.documentElement.dataset.root,KEY='am-demo',real=window.fetch.bind(window);
 const now=()=>new Date().toISOString(),day=s=>new Date(Date.parse(s)+72e5).toISOString().slice(0,10);
 const id=()=>crypto.randomUUID(),token=()=>[...crypto.getRandomValues(new Uint8Array(18))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const ERR={generic:['صار خطأ، جرّبوا مرة ثانية.','Something went wrong. Please try again.'],not_found:['ما لقيناش هذا الطلب.','We could not find that.'],name:['اكتبوا الاسم.','Enter your name.'],phone:['راجعوا رقم الموبايل.','Check the mobile number.'],table:['اكتبوا رقم الطاولة.','Enter your table number.'],item:['في صنف ما عادش متوفر. حدّثوا السلة.','One of the dishes is no longer available. Please update your basket.'],closed:['الطلب من الموقع متوقف حالياً. اطلبوا من فريق الصالة.','Online ordering is paused right now. Please ask our team.']};
+const ERR={generic:['صار خطأ في العملية. جرّبوا مرة ثانية.','Something went wrong. Please try again.'],not_found:['ما لقيناش الطلب هذا.','We could not find that.'],name:['اكتبوا الاسم.','Enter your name.'],phone:['راجعوا رقم الموبايل.','Check the mobile number.'],table:['اكتبوا رقم الطاولة.','Enter your table number.'],item:['في طبق مش متوفر توا. راجعوا طلبكم واختاروا بديل.','One of your dishes is currently unavailable. Please review your order and choose an alternative.'],closed:['الطلب الإلكتروني مش متاح توا. اطلبوا من فريق الصالة.','Online ordering is currently unavailable. Please order with our team.']};
 const fail=c=>{throw Object.assign(new Error(c),{code:c});};
 let dishes;const menu=async()=>dishes||=await (await real(ROOT+'/assets/demo-menu.json')).json();
 
@@ -86,5 +86,5 @@ window.fetch=async(url,o)=>{
 const live=document.querySelector('#live');
 if(live){
  const E=new URLSearchParams(location.search).has('en'),p=document.createElement('p');
- p.className='preview';p.innerHTML=`${E?'This is a preview. Nothing was sent to the restaurant.':'هذه نسخة عرض. ما وصل شي للمطعم.'} <a href="${ROOT}/staff/">${E?'See it on the staff screen':'شوفوه في شاشة الفريق'}</a>`;live.before(p);
+ p.className='preview';p.innerHTML=`${E?'This is a demo only. Your request was not sent to the restaurant.':'هذي نسخة عرض فقط. الطلب ما وصلش للمطعم.'} <a href="${ROOT}/staff/">${E?'See it on the staff screen':'شوفوه في شاشة الفريق'}</a>`;live.before(p);
 }
