@@ -18,7 +18,7 @@ const call=p=>p?`<a class="tel" href="tel:+${p}"><bdi>${tel(p)}</bdi></a>`:'';
 let audio;
 function beep(){try{audio||=new AudioContext();[0,.22,.44].forEach((d,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=[660,880,1100][i];g.gain.setValueAtTime(.25,audio.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d+.2);o.connect(g).connect(audio.destination);o.start(audio.currentTime+d);o.stop(audio.currentTime+d+.21);});}catch{}}
 
-const AWARD={pending:['wait','النقاط في الطريق'],sending:['wait','النقاط في الطريق'],done:['ok',a=>`تسجّلت ${money(a.amount)} على البطاقة`],no_card:['mute','الرقم ما عنداش بطاقة'],off:['mute','الولاء غير مربوط بعد'],failed:['bad','ما تسجّلش على البطاقة'],check:['bad','راجعوا البطاقة'],reverse_pending:['wait','قاعد ينسحب من البطاقة'],reversing:['wait','قاعد ينسحب من البطاقة'],reversed:['mute','انسحب من البطاقة']};
+const AWARD={pending:['wait','الكاش باك في الطريق'],sending:['wait','الكاش باك في الطريق'],done:['ok',a=>`تسجّلت ${money(a.amount)} على البطاقة`],no_card:['mute','الرقم ما عنداش بطاقة'],off:['mute','الولاء غير مربوط بعد'],failed:['bad','ما تسجّلش على البطاقة'],check:['bad','راجعوا البطاقة'],reverse_pending:['wait','قاعد ينسحب من البطاقة'],reversing:['wait','قاعد ينسحب من البطاقة'],reversed:['mute','انسحب من البطاقة']};
 const award=a=>{const x=a&&AWARD[a.status];return x?`<p class="aw ${x[0]}">${typeof x[1]==='function'?x[1](a):x[1]}</p>`:'';};
 const ordinal={new:['preparing','ابدوا التحضير'],preparing:['ready','جاهز'],ready:['served','تسلّم']};
 

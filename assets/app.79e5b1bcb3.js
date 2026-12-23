@@ -456,13 +456,13 @@ if(rows.length){
 }
 
 /* Table booking */
-/* The Amber card: the number earns points, and a guest without a card can get one without leaving the order. */
+/* The Amber card: the number earns cashback, and a guest without a card can get one without leaving the order. */
 function digits(s){return s.replace(/[^\d٠-٩]/g,'').length;}
 // The number step inside an order or booking. A number with a card earns by itself; without one, the button opens the card sign-up in a new tab.
 function club(f){
  const box=$('.club',f),tel=f.phone,note=$('[data-club]',box),get=$('.cl-get',box),known=new Map();let timer;
  const full=()=>digits(tel.value)>=9;
- const say=c=>{const has=c===true;box.classList.toggle('yes',has);get.hidden=has;note.textContent=has?T('عندكم بطاقة. النقاط تنضاف بعد الدفع.','You have a card. Points are added after you pay.'):'';};
+ const say=c=>{const has=c===true;box.classList.toggle('yes',has);get.hidden=has;note.textContent=has?T('عندكم بطاقة. الكاش باك ينضاف بعد الدفع.','You have a card. Cashback is added after you pay.'):'';};
  const look=async()=>{const p=tel.value.trim();if(!known.has(p)){const c=await api('card',{phone:p}).then(r=>r.card,()=>null);if(c===null)return;known.set(p,c);}if(tel.value.trim()===p)say(known.get(p));};
  tel.addEventListener('input',()=>{clearTimeout(timer);say(null);if(full())timer=setTimeout(look,500);});
  tel.addEventListener('blur',()=>{if(tel.value.trim()&&!full())note.textContent=T('الرقم ناقص. اكتبوه كامل، مثلاً 0912345678.','That number is too short. Write it in full, like 0912345678.');});
@@ -471,7 +471,7 @@ function club(f){
   if(!f.name.value.trim()){note.textContent=T('اكتبوا الاسم أولاً.','Enter your name first.');return f.name.focus();}
   if(!full()){note.textContent=T('اكتبوا رقم الموبايل كامل.','Enter your full mobile number.');return tel.focus();}
   get.disabled=true;
-  try{const p=tel.value.trim();await api('join',{name:f.name.value,phone:p});known.set(p,true);say(true);note.textContent=T('تمام، بطاقتكم جاهزة. النقاط تنضاف بعد الدفع.','Your card is ready. Points are added after you pay.');}
+  try{const p=tel.value.trim();await api('join',{name:f.name.value,phone:p});known.set(p,true);say(true);note.textContent=T('تمام، بطاقتكم جاهزة. الكاش باك ينضاف بعد الدفع.','Your card is ready. Cashback is added after you pay.');}
   catch(x){note.textContent=x.message;}get.disabled=false;
  });
  if(full())look();
@@ -562,8 +562,8 @@ if(live){
   };
  };
  if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)api('push').then(j=>{pushKey=j.key;wire();}).catch(()=>{});
- // The moment it is all for: paid, and the points is already on the card.
- const paid=(o,sum)=>`<div class="paid"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="m15 24.500 6.500 6.500L33.500 18"/></svg><h1>${t(`وصل الدفع، شكراً ${esc(o.name)}`,`Paid. Thank you, ${esc(o.name)}`)}</h1>${o.cash?`<p>${o.cash==='done'?t(`انحسبت ${m(sum)} على بطاقتكم، والنقاط انضافت فيها.`,`${m(sum)} counted on your card. Your points are there now.`):t(`${m(sum)} في الطريق لبطاقتكم.`,`${m(sum)} is on its way to your card.`)}</p><img src="/amber-restaurant-site/assets/card.webp" width="469" height="677" alt="${t('بطاقة مطعم عنبر','The Amber Restaurant card')}">`:''}</div>`;
+ // The moment it is all for: paid, and the cashback is already on the card.
+ const paid=(o,sum)=>`<div class="paid"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="m15 24.500 6.500 6.500L33.500 18"/></svg><h1>${t(`وصل الدفع، شكراً ${esc(o.name)}`,`Paid. Thank you, ${esc(o.name)}`)}</h1>${o.cash?`<p>${o.cash==='done'?t(`انحسبت ${m(sum)} على بطاقتكم، والكاش باك انضاف لرصيدكم.`,`${m(sum)} counted on your card. Your cashback is there now.`):t(`${m(sum)} في الطريق لبطاقتكم.`,`${m(sum)} is on its way to your card.`)}</p><img src="/amber-restaurant-site/assets/card.webp" width="469" height="677" alt="${t('بطاقة مطعم عنبر','The Amber Restaurant card')}">`:''}</div>`;
  const order=o=>{
   const flow=[['new',t('وصل الطلب','Received')],['preparing',t('في المطبخ','In the kitchen')],['ready',o.kind==='pickup'?t('جاهز للاستلام','Ready to collect'):t('جاي لطاولتكم','On its way')],['served',t('بالهناء','Enjoy')]],at=flow.findIndex(x=>x[0]===o.status);
   const good=o.paid&&o.status!=='cancelled';
